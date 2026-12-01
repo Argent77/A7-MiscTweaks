@@ -1,0 +1,278 @@
+// BG1 Thieves Guild Maze: Secret Passage
+
+INCLUDE ~%MOD_FOLDER%/lib/maze_functions.tph~
+INCLUDE ~%MOD_FOLDER%/lib/maze_info.tph~
+
+ACTION_IF (is_eet) BEGIN
+  OUTER_SPRINT "ThievesMaze" "bg0146"
+  OUTER_SPRINT "WSewers" "bg0224"
+END ELSE ACTION_IF (is_bgt) BEGIN
+  OUTER_SPRINT "ThievesMaze" "ar7246"
+  OUTER_SPRINT "WSewers" "ar7324"
+END ELSE ACTION_IF (is_tutu) BEGIN
+  OUTER_SPRINT "ThievesMaze" "fw0146"
+  OUTER_SPRINT "WSewers" "fw0224"
+END ELSE BEGIN
+  OUTER_SPRINT "ThievesMaze" ~ar0146~
+  OUTER_SPRINT "WSewers" "ar0224"
+END
+
+ACTION_IF (is_tutu) BEGIN
+  OUTER_SPRINT tutu_var ~_~
+END ELSE BEGIN
+  OUTER_SPRINT tutu_var ~~
+END
+
+
+LAF a7#get_area_info
+  STR_VAR
+    are_resref = EVAL ~%ThievesMaze%~
+  RET
+    success
+    ThievesMazeWed = wed_resref
+    ThievesMazeTis = tis_resref
+    tis_width
+    tis_height
+END
+ACTION_IF (success) BEGIN
+  ACTION_TO_LOWER ~ThievesMazeWed~
+  ACTION_TO_LOWER ~ThievesMazeTis~
+END ELSE BEGIN
+  FAIL ~Could not determine area resources for "%ThievesMaze%.are"~
+END
+
+// patching tileset
+COPY_EXISTING ~%ThievesMazeTis%.tis~ ~override~
+  INNER_PATCH_SAVE pvrz_prefix ~%ThievesMaze%~ BEGIN DELETE_BYTES 1 1 END
+  LPF a7#patch_tileset
+    INT_VAR
+      // $tis_coords_ee array defined in maze_info.tph
+    STR_VAR
+      wed_resref = EVAL ~%ThievesMazeWed%~
+      pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bgee/a014600.pvrz~
+      pvrz_prefix
+      // $tis_coords array defined in maze_info.tph
+    RET_ARRAY
+      secondary_tiles
+  END
+BUT_ONLY
+
+OUTER_SPRINT door_id ~A7SECRET~
+
+// patching wed
+COPY_EXISTING ~%ThievesMazeWed%.wed~ ~override~
+  LPF a7#wed_open RET success RET_ARRAY wed END
+  PATCH_IF (success) BEGIN
+    // adding new door
+    num_tilemaps = 0
+    PHP_EACH secondary_tiles AS pri_index => sec_index BEGIN
+      SET $tilemap(~%num_tilemaps%~) = pri_index
+      SET $tile(~%num_tilemaps%~) = sec_index
+      SET num_tilemaps += 1
+    END
+    LPF a7#batch_wed_add_door
+      INT_VAR num_tilemaps
+      STR_VAR door_name = EVAL ~%door_id%~
+      RET success door_index = index
+      RET_ARRAY wed
+    END
+  END
+
+  // adding door polygons
+  // southern door poly
+  PATCH_IF (success) BEGIN
+    LPF a7#batch_wed_add_door_poly
+      INT_VAR
+        door_index
+        closed = 1  // for closed door state
+        flags = BIT0 | BIT7 // Shade Wall, Is door
+        num_vertices = 4
+        $vertex("0") = 867 | (1691 << 16)
+        $vertex("1") = 903 | (1668 << 16)
+        $vertex("2") = 903 | (1728 << 16)
+        $vertex("3") = 867 | (1753 << 16)
+      RET success
+      RET_ARRAY wed
+    END
+  END
+  // northern door poly (TODO: not needed?)
+  PATCH_IF (success) BEGIN
+    LPF a7#batch_wed_add_door_poly
+      INT_VAR
+        door_index
+        closed = 1  // for closed door state
+        flags = BIT0 | BIT7 // Shade Wall, Is door
+        num_vertices = 4
+        $vertex("0") = 458 | (1179 << 16)
+        $vertex("1") = 482 | (1195 << 16)
+        $vertex("2") = 482 | (1240 << 16)
+        $vertex("3") = 458 | (1223 << 16)
+      RET success
+      RET_ARRAY wed
+    END
+  END
+
+  // removing wallpoly
+  PATCH_IF (success) BEGIN
+    // default: remove wallpoly #91
+    SET x = 489
+    SET y = 1234
+    SET polygon_index = 91
+    READ_LONG 0x14 ofs_header2
+    READ_LONG (ofs_header2 + 0x00) num_wallpolys
+    READ_LONG (ofs_header2 + 0x04) ofs_wallpolys
+    PATCH_IF (polygon_index < num_wallpolys) BEGIN
+      SET ofs = ofs_wallpolys + polygon_index * 18
+      READ_SSHORT (ofs + 0x0a) min_x
+      READ_SSHORT (ofs + 0x0c) max_x
+      READ_SSHORT (ofs + 0x0e) min_y
+      READ_SSHORT (ofs + 0x10) max_y
+      PATCH_IF (x < min_x || x > max_x || y < min_y || y > max_y) BEGIN
+        SET polygon_index = "-1"
+      END
+    END ELSE BEGIN
+      SET polygon_index = "-1"
+    END
+
+    PATCH_IF (polygon_index < 0) BEGIN
+      // determine wallpoly dynamically if default doesn't work
+      FOR (i = 0; i < num_wallpolys; ++i) BEGIN
+        SET ofs = ofs_wallpolys + polygon_index * 18
+        READ_SSHORT (ofs + 0x0a) min_x
+        READ_SSHORT (ofs + 0x0c) max_x
+        READ_SSHORT (ofs + 0x0e) min_y
+        READ_SSHORT (ofs + 0x10) max_y
+        PATCH_IF (x >= min_x && x <= max_x && y >= min_y && y <= max_y) BEGIN
+          SET polygon_index = i
+          SET i = num_wallpolys
+        END
+      END
+    END
+
+    PATCH_IF (polygon_index >= 0) BEGIN
+      LPF a7#batch_wed_remove_wall_poly
+        INT_VAR polygon_index
+        RET success
+        RET_ARRAY wed
+      END
+    END
+  END
+
+  // adding wallpolys
+  FOR (poly_idx = 0; VARIABLE_IS_SET $wallpolys(~%poly_idx%~ ~0~); ++poly_idx) BEGIN
+    FOR (vertex_idx = 0; VARIABLE_IS_SET $wallpolys(~%poly_idx%~ ~%vertex_idx%~); ++vertex_idx) BEGIN
+      SET $vertex(~%vertex_idx%~) = $wallpolys(~%poly_idx%~ ~%vertex_idx%~)
+    END
+    LPF a7#batch_wed_add_wall_poly
+      INT_VAR
+        num_vertices = vertex_idx
+      RET success
+      RET_ARRAY wed
+    END
+  END
+
+  PATCH_IF (success) BEGIN
+    LPF a7#wed_close RET success END
+  END ELSE BEGIN
+    PATCH_FAIL ~Could not patch file: %SOURCE_FILE%~
+  END
+BUT_ONLY
+
+// patching are
+WITH_SCOPE BEGIN
+  OUTER_SET idx = 0
+  ACTION_PHP_EACH impeded_cells AS _ => cell_index BEGIN
+    OUTER_SET x = cell_index MODULO search_width
+    OUTER_SET y = cell_index / search_width
+    OUTER_SET $fj_cell_closed_vert(~%idx%~) = x | (y << 16)
+    OUTER_SET idx += 1
+  END
+
+  COPY_EXISTING ~%ThievesMaze%.are~ ~override~
+    // adding door structure
+    LPF fj_are_structure
+      INT_VAR
+        fj_flags = BIT1 | BIT5 | BIT7 // Door locked, Cannot close, Door secret
+        fj_open_box_left = 0
+        fj_open_box_top = 0
+        fj_open_box_right = 1
+        fj_open_box_bottom = 1
+        fj_closed_box_left = 867
+        fj_closed_box_top = 1668
+        fj_closed_box_right = 903
+        fj_closed_box_bottom = 1753
+        fj_door_closed_vert_0 = 867 | (1691 << 16)
+        fj_door_closed_vert_1 = 903 | (1668 << 16)
+        fj_door_closed_vert_2 = 903 | (1728 << 16)
+        fj_door_closed_vert_3 = 867 | (1753 << 16)
+        fj_cursor_idx = 30
+        fj_detect_diff = 200
+        fj_locked_diff = 100
+        fj_trap_loc_x = 909
+        fj_trap_loc_y = 1761
+        fj_open_loc_x = 909
+        fj_open_loc_y = 1761
+        fj_closed_loc_x = 909
+        fj_closed_loc_y = 1761
+      STR_VAR
+        fj_structure_type = ~door~
+        fj_name = ~a7-secret_door~
+        fj_door_wed_id = EVAL ~%door_id%~
+        fj_door_open_wav = ~AMB_D16~
+        fj_door_close_wav = ~AMB_D17~
+        fj_key_resref = ~a7#tmkey~
+        fj_door_script = ~a7#tmscr~
+    END
+  BUT_ONLY
+END
+
+COMPILE ~%MOD_FOLDER%/bcs/a7#tmscr.baf~
+
+// BG1 lacks second parameter for AddJournalEntry()
+ACTION_IF (is_bg1) BEGIN
+  OUTER_SPRINT PARAM_INFO ~~
+END ELSE BEGIN
+  OUTER_SPRINT PARAM_INFO ~,INFO~
+END
+EXTEND_TOP ~%WSewers%.bcs~ ~%MOD_FOLDER%/bcs/bg1-ar0224-top.baf~ EVAL
+
+COPY ~%MOD_FOLDER%/bmp/bg1/ar0146lm.bmp~ ~override/%ThievesMaze%lm.bmp~
+     ~%MOD_FOLDER%/bmp/bg1/ar0146sr.bmp~ ~override/%ThievesMaze%sr.bmp~
+
+ACTION_IF (is_bg1 || is_bgt || is_tutu) BEGIN
+  COPY ~%MOD_FOLDER%/mos/bg1/ar0146.mos~ ~override/%ThievesMaze%.mos~
+
+  // original games may crash if certain relevant area files are not found in the override folder
+  LAF a7#unbiff_area_resources STR_VAR are_resref = EVAL ~%ThievesMaze%~ END
+END
+
+COPY ~%MOD_FOLDER%/itm/a7#tmkey.itm~ ~override~
+  SAY NAME1 @2600 // Odd-shaped Key
+  SAY NAME2 @2600 // Odd-shaped Key
+  SAY UNIDENTIFIED_DESC @2601
+
+COPY ~%MOD_FOLDER%/itm/a7#tmmi1.itm~ ~override~
+  SAY NAME1 @2610 // Smeared Note
+  SAY NAME2 @2610 // Smeared Note
+  SAY UNIDENTIFIED_DESC @2611
+
+ACTION_DEFINE_ASSOCIATIVE_ARRAY bam_resrefs BEGIN
+  ~cmisc8e~ => ~a7#cmi01~
+  ~imisc8e~ => ~a7#imi01~
+END
+ACTION_PHP_EACH bam_resrefs AS src_resref => dst_resref BEGIN
+  ACTION_IF (FILE_EXISTS_IN_GAME ~%src_resref%.bam~) BEGIN
+    COPY_EXISTING ~%src_resref%.bam~ ~override/%dst_resref%.bam~
+  END ELSE BEGIN
+    COPY ~%MOD_FOLDER%/bam/%dst_resref%.bam~ ~override~
+  END
+END
+
+COPY_EXISTING ~%tutu_var%schlum.cre~ ~override~
+  ADD_CRE_ITEM ~a7#tmkey~ #0 #0 #0 ~none~ ~inv~
+  ADD_CRE_ITEM ~a7#tmmi1~ #0 #0 #0 ~none~ ~inv~
+BUT_ONLY
+
+COPY_EXISTING ~%tutu_var%voleta.cre~ ~override~
+  ADD_CRE_ITEM ~a7#tmkey~ #0 #0 #0 ~none~ ~inv~
+BUT_ONLY

@@ -1,0 +1,500 @@
+// search map dimensions (needed for calculating cell positions)
+OUTER_SET search_width = 228
+OUTER_SET search_height = 246
+
+// Impeded cells for the ARE door structure
+ACTION_DEFINE_ARRAY impeded_cells BEGIN
+  23056
+  23057
+  23282
+  23283
+  23284
+  23285
+  23286
+  23509
+  23510
+  23511
+  23512
+  23513
+  23736
+  23737
+  23738
+  23739
+  23740
+  23741
+  23742
+  23963
+  23964
+  23965
+  23966
+  23967
+  23968
+  23969
+  23970
+  24190
+  24191
+  24192
+  24193
+  24194
+  24195
+  24196
+  24197
+  24198
+  24417
+  24418
+  24419
+  24420
+  24421
+  24422
+  24423
+  24424
+  24425
+  24644
+  24645
+  24646
+  24647
+  24648
+  24649
+  24650
+  24651
+  24652
+  24871
+  24872
+  24873
+  24874
+  24875
+  24876
+  24877
+  24878
+  24879
+  25098
+  25099
+  25100
+  25101
+  25102
+  25103
+  25104
+  25105
+  25106
+  25325
+  25326
+  25327
+  25328
+  25329
+  25330
+  25331
+  25332
+  25333
+  25552
+  25553
+  25554
+  25555
+  25556
+  25557
+  25558
+  25559
+  25560
+  25561
+  25781
+  25782
+  25783
+  25784
+  25785
+  25786
+  25787
+  25788
+  25789
+  25790
+  26010
+  26011
+  26012
+  26013
+  26014
+  26015
+  26016
+  26017
+  26018
+  26019
+  26239
+  26240
+  26241
+  26242
+  26243
+  26244
+  26245
+  26246
+  26247
+  26248
+  26469
+  26470
+  26471
+  26472
+  26473
+  26474
+  26475
+  26476
+  26477
+  26698
+  26699
+  26700
+  26701
+  26702
+  26703
+  26704
+  26705
+  26706
+  26927
+  26928
+  26929
+  26930
+  26931
+  26932
+  26933
+  26934
+  26935
+  27156
+  27157
+  27158
+  27159
+  27160
+  27161
+  27162
+  27163
+  27164
+  27385
+  27386
+  27387
+  27388
+  27389
+  27390
+  27391
+  27392
+  27393
+  27614
+  27615
+  27616
+  27617
+  27618
+  27619
+  27620
+  27621
+  27622
+  27843
+  27844
+  27845
+  27846
+  27847
+  27848
+  27849
+  27850
+  27851
+  28072
+  28073
+  28074
+  28075
+  28076
+  28077
+  28078
+  28079
+  28080
+  28301
+  28302
+  28303
+  28304
+  28305
+  28306
+  28307
+  28308
+  28309
+  28530
+  28531
+  28532
+  28533
+  28534
+  28535
+  28536
+  28537
+  28538
+  28539
+  28759
+  28760
+  28761
+  28762
+  28763
+  28764
+  28765
+  28766
+  28767
+  28768
+  28988
+  28989
+  28990
+  28991
+  28992
+  28993
+  28994
+  28995
+  28996
+  28997
+  29218
+  29219
+  29220
+  29221
+  29222
+  29223
+  29224
+  29225
+  29226
+  29447
+  29448
+  29449
+  29450
+  29451
+  29452
+  29453
+  29454
+  29455
+  29676
+  29677
+  29678
+  29679
+  29680
+  29681
+  29682
+  29683
+  29684
+  29905
+  29906
+  29907
+  29908
+  29909
+  29910
+  29911
+  29912
+  29913
+  30134
+  30135
+  30136
+  30137
+  30138
+  30139
+  30140
+  30141
+  30142
+  30363
+  30364
+  30365
+  30366
+  30367
+  30368
+  30369
+  30370
+  30371
+  30592
+  30593
+  30594
+  30595
+  30596
+  30597
+  30598
+  30599
+  30600
+  30821
+  30822
+  30823
+  30824
+  30825
+  30826
+  30827
+  30828
+  30829
+  31050
+  31051
+  31052
+  31053
+  31054
+  31055
+  31056
+  31057
+  31058
+  31279
+  31280
+  31281
+  31282
+  31283
+  31284
+  31285
+  31286
+  31287
+  31508
+  31509
+  31510
+  31511
+  31512
+  31513
+  31514
+  31515
+  31516
+  31737
+  31738
+  31739
+  31740
+  31741
+  31742
+  31743
+  31744
+  31745
+  31746
+  31967
+  31968
+  31969
+  31970
+  31971
+  31972
+  31973
+  31974
+  31975
+  32196
+  32197
+  32198
+  32199
+  32200
+  32201
+  32202
+  32203
+  32204
+  32425
+  32426
+  32427
+  32428
+  32429
+  32430
+  32431
+  32654
+  32655
+  32656
+  32657
+  32658
+  32659
+  32883
+  32884
+  32886
+  32887
+  32888
+  33115
+END
+
+// Tile coordinates on pvrz for EE games
+OUTER_SET $tis_coords_ee(~975~)  = 192 | (0 << 16)
+OUTER_SET $tis_coords_ee(~1031~) = 128 | (64 << 16)
+OUTER_SET $tis_coords_ee(~1032~) = 192 | (64 << 16)
+OUTER_SET $tis_coords_ee(~1033~) = 256 | (64 << 16)
+OUTER_SET $tis_coords_ee(~1034~) = 320 | (64 << 16)
+OUTER_SET $tis_coords_ee(~1086~) = 0   | (128 << 16)
+OUTER_SET $tis_coords_ee(~1087~) = 64  | (128 << 16)
+OUTER_SET $tis_coords_ee(~1088~) = 128 | (128 << 16)
+OUTER_SET $tis_coords_ee(~1089~) = 192 | (128 << 16)
+OUTER_SET $tis_coords_ee(~1090~) = 256 | (128 << 16)
+OUTER_SET $tis_coords_ee(~1143~) = 0   | (192 << 16)
+OUTER_SET $tis_coords_ee(~1144~) = 64  | (192 << 16)
+OUTER_SET $tis_coords_ee(~1145~) = 128 | (192 << 16)
+OUTER_SET $tis_coords_ee(~1146~) = 192 | (192 << 16)
+OUTER_SET $tis_coords_ee(~1147~) = 256 | (192 << 16)
+OUTER_SET $tis_coords_ee(~1202~) = 128 | (256 << 16)
+OUTER_SET $tis_coords_ee(~1203~) = 192 | (256 << 16)
+OUTER_SET $tis_coords_ee(~1204~) = 256 | (256 << 16)
+OUTER_SET $tis_coords_ee(~1205~) = 320 | (256 << 16)
+OUTER_SET $tis_coords_ee(~1206~) = 384 | (256 << 16)
+OUTER_SET $tis_coords_ee(~1260~) = 192 | (320 << 16)
+OUTER_SET $tis_coords_ee(~1261~) = 256 | (320 << 16)
+OUTER_SET $tis_coords_ee(~1262~) = 320 | (320 << 16)
+OUTER_SET $tis_coords_ee(~1263~) = 384 | (320 << 16)
+OUTER_SET $tis_coords_ee(~1264~) = 448 | (320 << 16)
+OUTER_SET $tis_coords_ee(~1319~) = 320 | (384 << 16)
+OUTER_SET $tis_coords_ee(~1320~) = 384 | (384 << 16)
+OUTER_SET $tis_coords_ee(~1321~) = 448 | (384 << 16)
+OUTER_SET $tis_coords_ee(~1322~) = 512 | (384 << 16)
+OUTER_SET $tis_coords_ee(~1323~) = 576 | (384 << 16)
+OUTER_SET $tis_coords_ee(~1377~) = 384 | (448 << 16)
+OUTER_SET $tis_coords_ee(~1378~) = 448 | (448 << 16)
+OUTER_SET $tis_coords_ee(~1379~) = 512 | (448 << 16)
+OUTER_SET $tis_coords_ee(~1380~) = 576 | (448 << 16)
+OUTER_SET $tis_coords_ee(~1381~) = 640 | (448 << 16)
+OUTER_SET $tis_coords_ee(~1435~) = 448 | (512 << 16)
+OUTER_SET $tis_coords_ee(~1436~) = 512 | (512 << 16)
+OUTER_SET $tis_coords_ee(~1437~) = 576 | (512 << 16)
+OUTER_SET $tis_coords_ee(~1438~) = 640 | (512 << 16)
+OUTER_SET $tis_coords_ee(~1439~) = 704 | (512 << 16)
+OUTER_SET $tis_coords_ee(~1494~) = 576 | (576 << 16)
+OUTER_SET $tis_coords_ee(~1495~) = 640 | (576 << 16)
+OUTER_SET $tis_coords_ee(~1496~) = 704 | (576 << 16)
+OUTER_SET $tis_coords_ee(~1552~) = 640 | (640 << 16)
+OUTER_SET $tis_coords_ee(~1553~) = 704 | (640 << 16)
+
+// Tile row data files for original games
+OUTER_SPRINT $tis_coords(~975~)  ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row0.tis~
+OUTER_SPRINT $tis_coords(~1031~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row1.tis~
+OUTER_SPRINT $tis_coords(~1086~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row2.tis~
+OUTER_SPRINT $tis_coords(~1143~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row3.tis~
+OUTER_SPRINT $tis_coords(~1202~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row4.tis~
+OUTER_SPRINT $tis_coords(~1260~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row5.tis~
+OUTER_SPRINT $tis_coords(~1319~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row6.tis~
+OUTER_SPRINT $tis_coords(~1377~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row7.tis~
+OUTER_SPRINT $tis_coords(~1435~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row8.tis~
+OUTER_SPRINT $tis_coords(~1494~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row9.tis~
+OUTER_SPRINT $tis_coords(~1552~) ~%MOD_FOLDER%/tis/bg1/ar0146-tiles-row10.tis~
+
+// Wall polygons for the secret passage
+OUTER_SET $wallpolys(~0~ ~0~) = 445 + (1142 << 16)
+OUTER_SET $wallpolys(~0~ ~1~) = 482 + (1168 << 16)
+OUTER_SET $wallpolys(~0~ ~2~) = 482 + (1195 << 16)
+OUTER_SET $wallpolys(~0~ ~3~) = 458 + (1179 << 16)
+OUTER_SET $wallpolys(~0~ ~4~) = 458 + (1223 << 16)
+OUTER_SET $wallpolys(~0~ ~5~) = 445 + (1214 << 16)
+
+OUTER_SET $wallpolys(~1~ ~0~) = 482 + (1168 << 16)
+OUTER_SET $wallpolys(~1~ ~1~) = 552 + (1216 << 16)
+OUTER_SET $wallpolys(~1~ ~2~) = 552 + (1289 << 16)
+OUTER_SET $wallpolys(~1~ ~3~) = 482 + (1240 << 16)
+
+OUTER_SET $wallpolys(~2~ ~0~) = 515 + (1212 << 16)
+OUTER_SET $wallpolys(~2~ ~1~) = 515 + (1281 << 16)
+OUTER_SET $wallpolys(~2~ ~2~) = 416 + (1351 << 16)
+OUTER_SET $wallpolys(~2~ ~3~) = 416 + (1281 << 16)
+
+OUTER_SET $wallpolys(~3~ ~0~) = 246 + (1282 << 16)
+OUTER_SET $wallpolys(~3~ ~1~) = 372 + (1371 << 16)
+OUTER_SET $wallpolys(~3~ ~2~) = 372 + (1439 << 16)
+OUTER_SET $wallpolys(~3~ ~3~) = 246 + (1352 << 16)
+
+OUTER_SET $wallpolys(~4~ ~0~) = 372 + (1371 << 16)
+OUTER_SET $wallpolys(~4~ ~1~) = 498 + (1460 << 16)
+OUTER_SET $wallpolys(~4~ ~2~) = 498 + (1528 << 16)
+OUTER_SET $wallpolys(~4~ ~3~) = 372 + (1439 << 16)
+
+OUTER_SET $wallpolys(~5~ ~0~) = 498 + (1460 << 16)
+OUTER_SET $wallpolys(~5~ ~1~) = 624 + (1549 << 16)
+OUTER_SET $wallpolys(~5~ ~2~) = 624 + (1617 << 16)
+OUTER_SET $wallpolys(~5~ ~3~) = 498 + (1528 << 16)
+
+OUTER_SET $wallpolys(~6~ ~0~) = 624 + (1549 << 16)
+OUTER_SET $wallpolys(~6~ ~1~) = 750 + (1638 << 16)
+OUTER_SET $wallpolys(~6~ ~2~) = 750 + (1706 << 16)
+OUTER_SET $wallpolys(~6~ ~3~) = 624 + (1617 << 16)
+
+OUTER_SET $wallpolys(~7~ ~0~) = 750 + (1638 << 16)
+OUTER_SET $wallpolys(~7~ ~1~) = 826 + (1692 << 16)
+OUTER_SET $wallpolys(~7~ ~2~) = 826 + (1759 << 16)
+OUTER_SET $wallpolys(~7~ ~3~) = 750 + (1706 << 16)
+
+OUTER_SET $wallpolys(~8~ ~0~) = 826 + (1692 << 16)
+OUTER_SET $wallpolys(~8~ ~1~) = 867 + (1664 << 16)
+OUTER_SET $wallpolys(~8~ ~2~) = 867 + (1734 << 16)
+OUTER_SET $wallpolys(~8~ ~3~) = 826 + (1759 << 16)
+
+OUTER_SET $wallpolys(~9~ ~0~) = 867 + (1664 << 16)
+OUTER_SET $wallpolys(~9~ ~1~) = 912 + (1633 << 16)
+OUTER_SET $wallpolys(~9~ ~2~) = 912 + (1706 << 16)
+OUTER_SET $wallpolys(~9~ ~3~) = 892 + (1719 << 16)
+OUTER_SET $wallpolys(~9~ ~4~) = 892 + (1675 << 16)
+OUTER_SET $wallpolys(~9~ ~5~) = 867 + (1691 << 16)

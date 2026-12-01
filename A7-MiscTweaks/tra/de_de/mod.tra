@@ -71,3 +71,22 @@ Mit dieser Fähigkeit kann die Gruppe sofort zu ihrem Ursprungsort zurückzukehr
 @2519 = ~Wenn ein Wesen im Sichtradius des Zaubernden stirbt.~
 // @2550 = ~Nächstes Ziel~
 // @2551 = ~Der Zauber wird auf das nächste Ziel angewendet.~
+
+// Lines for Thieves Guild Maze Passage
+@2600 = ~Seltsam geformter Schlüssel~
+@2601 = ~Das ist ein Metallschlüssel von einzigartig hochwertiger Fertigung. Seiner Form nach zu urteilen kann man das Schloss, zu dem er gehört, unmöglich knacken.
+
+EIGENSCHAFTEN:
+
+Gewicht: 0~
+
+@2610 = ~Verschmierter Zettel~
+@2611 = ~Durch Feuchtigkeit und irgendeiner klebrigen Substanz wurde diese Notiz unleserlich, doch können mit etwas Mühe einige Worte ausgemacht werden.
+
+„Torres,
+
+mit diesem Schlüssel ...(verschmiert)... Durchgang zur Unterstadt. Achte darauf, dass er ordentlich verschlossen ist. Wir wollen nicht nochmal von den Kreaturen...“
+
+Der Rest der Nachricht ist unkenntlich.~
+
+@2650 = ~Ein Zettel, den Ihr am Leichnam von Schlumpsha gefunden habt, deutet auf eine Art Durchgang zur legendären Unterstadt hin. Anscheinend braucht man einen Schlüssel, um ihn zu öffnen.~

@@ -490,6 +490,21 @@ LABEL ~A7_MISCTWEAKS_SAFE_CHEST_ACROSS_GAME~
 /////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
 /////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
 /////                                                  \\\\\
+///// Shortcut in Thieves Guild Maze                   \\\\\
+/////                                                  \\\\\
+/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
+/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
+
+BEGIN @250  // Shortcut in Thieves Guild Maze
+REQUIRE_PREDICATE (GAME_IS ~bgee eet bg1 totsc bgt tutu tutu_totsc~) @1001  // This component is not available for your game.
+GROUP @1100 // Convenience Tweaks/Cheats
+DESIGNATED 250
+LABEL ~A7_MISCTWEAKS_THIEVES_GUILD_MAZE_SHORTCUT~
+
+
+/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
+/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\
+/////                                                  \\\\\
 ///// Reactivate "Back" button in the Dual-Class menu  \\\\\
 /////                                                  \\\\\
 /////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\/////\\\\\

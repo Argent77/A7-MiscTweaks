@@ -71,3 +71,22 @@ With this ability you can instantly return to the place where the journey began 
 @2519 = ~When a creature in visual range of the spellcaster died.~
 // @2550 = ~Nearest target~
 // @2551 = ~The spell targets the nearest creature.~
+
+// Lines for Thieves Guild Maze Passage
+@2600 = ~Odd-shaped Key~
+@2601 = ~This is a metal key of unique design. Judging from its shape, the lock that it fits must be impossible to pick.
+
+STATISTICS:
+
+Weight: 0~
+
+@2610 = ~Smeared Note~
+@2611 = ~Moisture and some sticky substance made this note all but illegible, but with effort the words can be made out.
+
+"Torres,
+
+use this key ...(smeared)... passage to the Undercity. Make sure it is properly secured. We don't want to deal with..."
+
+The rest is smeared beyond legibility.~
+
+@2650 = ~A note you have found on Schlumpsha's body hints at a passage of some kind to reach the legendary Undercity. Apparently a key is necessary to open it.~

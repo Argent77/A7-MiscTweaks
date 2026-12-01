@@ -200,6 +200,17 @@ The SCS component "Make Watchers' Keep accessible between SoA and ToB" may preve
 Watcher's Keep area from the SoA and ToB campaigns.
 
 
+*** Shortcut in Thieves Guild Maze (BG1, Tutu, BGT, BG:EE, EET) ***
+
+Group: Convenience Tweaks/Cheats
+
+The maze in the basement of Baldur's Gate's Thieves Guild which leads to the Undercity is considered
+by many as a boring and tedious obstacle without much reward or replay value.
+This component adds an option that allows the party to bypass large portions of the maze. Access
+to the shortcut can be found somewhere in the darker places of the city earlier in the game,
+or acquired at the time of need by more unscrupulous means.
+
+
 *** Reactivate "Back" button in the Dual-Class menu (BG:EE, BG2:EE, EET, and IWD:EE) ***
 
 Group: Convenience Tweaks/Cheats

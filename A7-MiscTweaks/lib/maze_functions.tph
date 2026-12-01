@@ -1,0 +1,259 @@
+INCLUDE ~%MOD_FOLDER%/lib/a7_wed_lib.tph~
+
+/**
+ * Inserts new tiles to the current tileset.
+ * INT_VAR secondary        Whether to insert as secondary tiles (Default: 0)
+ * INT_VAR $tis_coords_ee   EE: Associative array with "Tilemap Index" -> "Texture coordinates" mappings.
+ *                          Note: Array must be accessible via PHP_EACH.
+ * STR_VAR wed_resref       Resref of the WED resource that references the current TIS.
+ * STR_VAR pvrz_file        EE: Full path to the source pvrz file with new tile data.
+ * STR_VAR pvrz_prefix      EE: Optional pvrz filename prefix if it differs from the "pvrz_file" filename.
+ *                              Prefix must be exactly 5 characters long if defined. (Default: not used)
+ * STR_VAR $tis_coords      Original: Associative array with "Tilemap Index" -> "Path to TIS data file" mappings.
+ *                                    One TIS file per contiguous tileset row to patch.
+ *                          Note: Array must be accessible via PHP_EACH.
+ * RET_ARRAY secondary_tiles  Associative array with "Tilemap Index" -> "Secondary Tile index" entries.
+ *                            Number of entries corresponds to entries in $tis_coords_ee (EE),
+ *                            or tiles covered by $tis_coords (original).
+ */
+DEFINE_PATCH_FUNCTION a7#patch_tileset
+INT_VAR
+  secondary = 0
+  // for EE games:
+  // $tis_coords_ee(<tilemap_idx>) = <texture coordinate>
+STR_VAR
+  wed_resref = ~~
+  pvrz_file = ~~
+  pvrz_prefix = ~~
+  // for original games:
+  // $tis_coords(<tilemap_idx>) = <path_to_tis_data>
+RET_ARRAY
+  secondary_tiles
+BEGIN
+  PATCH_IF (secondary) BEGIN
+    // preparing mappings of tile index -> secondary tile index
+    INNER_ACTION BEGIN
+      COPY_EXISTING ~%wed_resref%.wed~ ~override~
+        READ_LONG 0x10 ofs_overlay
+        READ_LONG  (ofs_overlay + 0x10) ofs_tilemaps
+        PHP_EACH tis_coords_ee AS index => _ BEGIN
+          SET ofs = ofs_tilemaps + index * 10
+          READ_SSHORT (ofs + 0x4) index_sec
+          SET $tile_map(~%index%~) = index_sec
+        END
+      BUT_ONLY IF_EXISTS
+    END
+  END
+
+  READ_LONG 0x08 num_tiles
+  READ_LONG 0x0c tile_size
+  SET sec_idx = num_tiles
+  PATCH_IF (tile_size == 12) BEGIN
+    // patching PVRZ-based tileset
+    INNER_ACTION BEGIN
+      // installing pvrz
+      LAF RES_OF_FILESPEC STR_VAR filespec = EVAL ~%pvrz_file%~ RET pvrz_base = res END
+      ACTION_IF (STRING_LENGTH ~%pvrz_prefix%~ == 5) BEGIN
+        OUTER_PATCH_SAVE pvrz_base ~%pvrz_base%~ BEGIN WRITE_ASCIIE 0 ~%pvrz_prefix%~ (5) END
+      END
+      OUTER_SET length = (~%pvrz_base%~ STRING_MATCHES_REGEXP ~^.....[nN].*~ == 0) ? 6 : 5  // consider night tilesets
+      LAF SUBSTRING INT_VAR start = 0 length STR_VAR string = EVAL ~%pvrz_base%~ RET pvrz_base = substring END
+      OUTER_SET pvrz_index = 0
+      OUTER_FOR (i = 0; i < 100; ++i) BEGIN
+        OUTER_SET exists = (i < 10) ? FILE_EXISTS_IN_GAME ~%pvrz_base%0%i%.pvrz~ : FILE_EXISTS_IN_GAME ~%pvrz_base%%i%.pvrz~
+        ACTION_IF (NOT exists) BEGIN
+          OUTER_SET pvrz_index = i
+          OUTER_SET i = 100
+        END
+      END
+      ACTION_IF (pvrz_index < 10) BEGIN
+        COPY ~%pvrz_file%~ ~override/%pvrz_base%0%pvrz_index%.pvrz~
+      END ELSE BEGIN
+        COPY ~%pvrz_file%~ ~override/%pvrz_base%%pvrz_index%.pvrz~
+      END
+    END
+
+    // patching tiles into tileset
+    READ_LONG 0x10 ofs_tiles
+    PHP_EACH tis_coords_ee AS index => coord BEGIN
+      SET final_index = secondary ? $tile_map(~%index%~) : index
+      PATCH_IF (NOT secondary) BEGIN
+        // moving original tile content to secondary tile
+        SET ofs = ofs_tiles + index * tile_size
+        READ_ASCII ofs tile_data (tile_size)
+        SET dst_ofs = ofs_tiles + sec_idx * tile_size
+        INSERT_BYTES dst_ofs tile_size
+        WRITE_ASCIIE dst_ofs ~%tile_data%~ (tile_size)
+        SET $secondary_tiles(~%index%~) = sec_idx
+        SET sec_idx += 1
+      END ELSE PATCH_IF (final_index < 0) BEGIN
+        // add as secondary tile
+        SET ofs = ofs_tiles + sec_idx * tile_size
+        INSERT_BYTES ofs tile_size
+      END ELSE BEGIN
+        // overwrite primary tile
+        SET ofs = ofs_tiles + final_index * tile_size
+      END
+      WRITE_LONG ofs pvrz_index
+      SET x = coord & 0xffff
+      SET y = (coord >> 16) & 0xffff
+      WRITE_LONG (ofs + 4) x
+      WRITE_LONG (ofs + 8) y
+    END
+  END ELSE PATCH_IF (tile_size == 5120) BEGIN
+    // patching palette-based tileset
+    READ_LONG 0x10 ofs_tiles
+    PHP_EACH tis_coords AS index => data_file BEGIN
+      SET count = "-1"
+      INNER_ACTION BEGIN
+        // validating data file
+        COPY ~%data_file%~ ~%data_file%~
+          READ_ASCII 0 sig (8) NULL
+          SET is_tis = ~%sig%~ STR_EQ ~TIS V1  ~
+          SET is_size = (is_tis ? 5120 == LONG_AT 0x0c : 0 == BUFFER_LENGTH MODULO 5120)
+          PATCH_IF (is_size) BEGIN
+            SET count = is_tis ? LONG_AT 0x08 : BUFFER_LENGTH / 5120
+          END
+        BUT_ONLY
+      END
+
+      SET header_size = is_tis ? 0x18 : 0
+      PATCH_IF (secondary) BEGIN
+        // patch tile-by-tile
+        FOR (idx = 0; idx < count; ++idx) BEGIN
+          SET index2 = index + idx
+          SET final_index = $tile_map(~%index2%~)
+          PATCH_IF (final_index < 0) BEGIN
+            SET ofs = ofs_tiles + sec_idx * tile_size
+            SET $secondary_tiles(~%index2%~) = sec_idx
+          END ELSE BEGIN
+            SET ofs = ofs_tiles + final_index * tile_size
+            DELETE_BYTES ofs 5120 // delete original tile
+            SET $secondary_tiles(~%index2%~) = final_index
+          END
+          SET sec_idx += 1
+          INSERT_FILE ofs ~%data_file%~
+          DELETE_BYTES ofs (header_size + idx * 5120) // delete leading tiles
+          DELETE_BYTES (ofs + 5120) (count - idx - 1) * 5120  // delete trailing tiles
+        END
+      END ELSE BEGIN
+        // moving original tile content to secondary tiles
+        SET size_row_tiles = count * tile_size
+        SET ofs = ofs_tiles + index * tile_size
+        READ_ASCII ofs tile_data (size_row_tiles)
+        SET dst_ofs = ofs_tiles + sec_idx * tile_size
+        INSERT_BYTES dst_ofs (size_row_tiles)
+        WRITE_ASCIIE dst_ofs ~%tile_data%~ (size_row_tiles)
+        // overwriting tiles
+        INSERT_BYTES ofs header_size
+        WRITE_FILE ofs ~%data_file%~
+        DELETE_BYTES ofs header_size
+        FOR (idx = 0; idx < count; ++idx) BEGIN
+          SET index2 = index + idx
+          SET $secondary_tiles(~%index2%~) = sec_idx + idx
+        END
+        SET sec_idx += count
+      END
+    END
+  END ELSE BEGIN
+    PATCH_ABORT @1005 // Unsupported tileset format detected: %SOURCE_FILE%
+  END
+
+  PATCH_IF (sec_idx != num_tiles) BEGIN
+    WRITE_LONG 0x08 sec_idx
+  END
+END
+
+
+/**
+ * Specifically for the original games: This function extracts biffed files that are referenced
+ * by the specified area to prevent game crashes.
+ *
+ * STR_VAR are_resref   Resref of the area file.
+ */
+DEFINE_ACTION_FUNCTION a7#unbiff_area_resources
+STR_VAR
+  are_resref = ~~
+BEGIN
+  // collecting filenames
+  ACTION_TO_LOWER ~are_resref~
+  ACTION_FOR_EACH suffix IN ~ht~ ~lm~ ~ln~ ~sr~ BEGIN
+    OUTER_SPRINT filename ~%are_resref%%suffix%.bmp~
+    ACTION_IF (FILE_EXISTS_IN_GAME ~%filename%~) BEGIN
+      OUTER_SET $files(~%filename%~) = 1
+    END
+  END
+
+  COPY_EXISTING ~%are_resref%.are~ ~override~
+    GET_OFFSET_ARRAY amb_offsets ARE_V10_AMBIENTS
+    PHP_EACH amb_offsets AS _ => ofs BEGIN
+      READ_SHORT (ofs + 0x80) count
+      FOR (i = 0; i < count; ++i) BEGIN
+        READ_ASCII (ofs + 0x30 + i * 8) resref (8) NULL
+        PATCH_IF (FILE_EXISTS_IN_GAME ~%resref%.wav~) BEGIN
+          TO_LOWER ~resref~
+          SET $files(~%resref%.wav~) = 1
+        END
+      END
+    END
+    READ_LONG 0xbc ofs_songs
+    PATCH_FOR_EACH ofs IN 0x28 0x30 0x3c 0x44 BEGIN
+      READ_ASCII (ofs_songs + ofs) resref (8) NULL
+      PATCH_IF (FILE_EXISTS_IN_GAME ~%resref%.wav~) BEGIN
+        TO_LOWER ~resref~
+        SET $files(~%resref%.wav~) = 1
+      END
+    END
+  BUT_ONLY IF_EXISTS
+
+  ACTION_PHP_EACH files AS file => _ BEGIN
+    COPY_EXISTING ~%file%~ ~override~
+  END
+END
+
+
+/**
+ * Returns information about the specified area.
+ *
+ * STR_VAR are_resref   Resref of the ARE resource to check.
+ * RET success          Returns 1 if the check was successful, 0 otherwise.
+ * RET wed_resref       Returns the resref of the associated WED resource.
+ * RET tis_resref       Returns the resref of the associated TIS resource.
+ * RET tis_width        Returns the tileset width, in tiles.
+ * RET tis_height       Returns the tileset height, in tiles.
+ */
+DEFINE_ACTION_FUNCTION a7#get_area_info
+STR_VAR
+  are_resref = ~~
+RET
+  success
+  wed_resref
+  tis_resref
+  tis_width
+  tis_height
+BEGIN
+  OUTER_SET success = 0
+  OUTER_SPRINT wed_resref ~~
+  OUTER_SPRINT tis_resref ~~
+  OUTER_SET tis_width = 0
+  OUTER_SET tis_height = 0
+  ACTION_IF (FILE_EXISTS_IN_GAME ~%are_resref%.are~) BEGIN
+    COPY_EXISTING ~%are_resref%.are~ ~override~
+      READ_ASCII 0x08 wed_resref (8) NULL
+    BUT_ONLY
+
+    ACTION_IF (FILE_EXISTS_IN_GAME ~%wed_resref%.wed~) BEGIN
+      COPY_EXISTING ~%wed_resref%.wed~ ~override~
+        READ_LONG 0x08 num_overlays
+        READ_LONG 0x10 ofs_overlays
+        PATCH_IF (num_overlays > 0) BEGIN
+          READ_SHORT (ofs_overlays + 0x00) tis_width
+          READ_SHORT (ofs_overlays + 0x02) tis_height
+          READ_ASCII (ofs_overlays + 0x04) tis_resref (8) NULL
+        END
+      BUT_ONLY
+    END
+
+    OUTER_SET success = (tis_width > 0 && tis_height > 0 && FILE_EXISTS_IN_GAME ~%tis_resref%.tis~)
+  END
+END

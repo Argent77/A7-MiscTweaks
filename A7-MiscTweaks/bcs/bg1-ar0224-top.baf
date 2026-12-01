@@ -1,0 +1,10 @@
+// BG1: Western Sewers (Schlumpsha)
+IF
+  Global("A7#KnowMazeShortcut","GLOBAL",0)
+  PartyHasItem("a7#tmmi1")
+THEN
+  RESPONSE #100
+    SetGlobal("A7#KnowMazeShortcut","GLOBAL",1)
+    AddJournalEntry(@2650%PARAM_INFO%) // A note you have found on Schlumpsha's body hints at...
+    Continue()
+END

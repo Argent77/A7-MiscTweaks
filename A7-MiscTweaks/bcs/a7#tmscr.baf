@@ -1,0 +1,24 @@
+// BG1 Thieves Guild Maze: Door script
+IF
+  Global("A7#KnowMazeShortcut","GLOBAL",1)
+  OpenState("a7-secret_door",FALSE)
+  Range([PC],8)
+THEN
+  RESPONSE #100
+    SetGlobal("A7#KnowMazeShortcut","GLOBAL",2)
+    PlaySound("ACT_09")
+    DetectSecretDoor("a7-secret_door")
+END
+
+IF
+  Global("A7#KnowMazeShortcut","GLOBAL",0)
+  RandomNum(8,1)
+  OpenState("a7-secret_door",FALSE)
+  PartyHasItem("a7#tmkey")
+  Range([PC],8)
+THEN
+  RESPONSE #100
+    SetGlobal("A7#KnowMazeShortcut","GLOBAL",2)
+    PlaySound("ACT_09")
+    DetectSecretDoor("a7-secret_door")
+END
