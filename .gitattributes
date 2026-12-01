@@ -1,3 +1,9 @@
+# GitHub configuration
+/.github/         export-ignore
+/.gitignore       export-ignore
+/.gitattributes   export-ignore
+/README.md        export-ignore
+
 *.2da text
 *.baf text
 *.bat text eol=crlf
