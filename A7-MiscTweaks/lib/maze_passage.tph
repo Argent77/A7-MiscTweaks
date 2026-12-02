@@ -206,7 +206,7 @@ WITH_SCOPE BEGIN
         fj_door_closed_vert_2 = 903 | (1728 << 16)
         fj_door_closed_vert_3 = 867 | (1753 << 16)
         fj_cursor_idx = 30
-        fj_detect_diff = 200
+        fj_detect_diff = 190  // 10% chance per round for a thief to detect the door
         fj_locked_diff = 100
         fj_trap_loc_x = 909
         fj_trap_loc_y = 1761
