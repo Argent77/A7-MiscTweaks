@@ -1,6 +1,7 @@
 // BG1 Thieves Guild Maze: Secret Passage
 
-INCLUDE ~%MOD_FOLDER%/lib/maze_functions.tph~
+INCLUDE ~%MOD_FOLDER%/lib/a7_wed_lib.tph~
+INCLUDE ~%MOD_FOLDER%/lib/patch_tileset_lib.tph~
 INCLUDE ~%MOD_FOLDER%/lib/maze_info.tph~
 
 ACTION_IF (is_eet) BEGIN
@@ -64,7 +65,7 @@ COPY_EXISTING ~%ThievesMazeWed%.wed~ ~override~
   LPF a7#wed_open RET success RET_ARRAY wed END
   PATCH_IF (success) BEGIN
     // adding new door
-    num_tilemaps = 0
+    SET num_tilemaps = 0
     PHP_EACH secondary_tiles AS pri_index => sec_index BEGIN
       SET $tilemap(~%num_tilemaps%~) = pri_index
       SET $tile(~%num_tilemaps%~) = sec_index

@@ -1,25 +1,47 @@
 // Adds several chests across the whole game and connects them via script
 
+INCLUDE ~%MOD_FOLDER%/lib/patch_tileset_lib.tph~
 INCLUDE ~%MOD_FOLDER%/lib/safe_chest_lib.tph~
 INCLUDE ~%MOD_FOLDER%/lib/safe_chest_wk.tph~
 
+OUTER_SPRINT door_name ~A7_CHEST~
+
 // AR2000 (Trademeet)
+LAF a7#get_area_info STR_VAR are_resref = ~ar2000~ RET success wed_resref tis_resref tis_width tis_height END
+
 // patching tileset
 ACTION_FOR_EACH suffix IN ~~ ~n~ BEGIN
-  COPY_EXISTING ~ar2000%suffix%.tis~ ~override~
-    LPF a7#patch_tileset
-      INT_VAR
-        $tis_coords_ee(~3212~) = 0   | (0 << 16)
-        $tis_coords_ee(~3213~) = 64  | (0 << 16)
-        $tis_coords_ee(~3214~) = 128 | (0 << 16)
-        $tis_coords_ee(~3278~) = 64  | (64 << 16)
-        $tis_coords_ee(~3279~) = 128 | (64 << 16)
-      STR_VAR
-        pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a2000%suffix%00.pvrz~
-        $tis_coords(~3212~ ~3~) = EVAL ~%MOD_FOLDER%/tis/ar2000%suffix%-safe_chest_tiles-row1.dat~
-        $tis_coords(~3278~ ~2~) = EVAL ~%MOD_FOLDER%/tis/ar2000%suffix%-safe_chest_tiles-row2.dat~
+  WITH_SCOPE BEGIN
+    ACTION_IF (FILE_EXISTS_IN_GAME ~%tis_resref%%suffix%.tis~) BEGIN
+      COPY_EXISTING ~%tis_resref%%suffix%.tis~ ~override~
+        INNER_PATCH_SAVE pvrz_prefix ~%tis_resref%~ BEGIN DELETE_BYTES 1 1 END
+        LPF a7#patch_tileset
+          INT_VAR
+            $tis_coords_ee(~3212~) = 0   | (0 << 16)
+            $tis_coords_ee(~3213~) = 64  | (0 << 16)
+            $tis_coords_ee(~3214~) = 128 | (0 << 16)
+            $tis_coords_ee(~3278~) = 64  | (64 << 16)
+            $tis_coords_ee(~3279~) = 128 | (64 << 16)
+          STR_VAR
+            wed_resref
+            pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a2000%suffix%00.pvrz~
+            pvrz_prefix
+            $tis_coords(~3212~) = EVAL ~%MOD_FOLDER%/tis/ar2000%suffix%-safe_chest_tiles-row1.tis~
+            $tis_coords(~3278~) = EVAL ~%MOD_FOLDER%/tis/ar2000%suffix%-safe_chest_tiles-row2.tis~
+          RET_ARRAY
+            secondary_tiles
+        END
+      BUT_ONLY
+
+      // adding new WED door structure (required for oBG2, optional for BG2EE)
+      COPY_EXISTING ~%wed_resref%%suffix%.wed~ ~override~
+        LPF a7#install_wed_door STR_VAR door_name RET success END
+        PATCH_IF (NOT success) BEGIN
+          PATCH_FAIL ~Could not patch file: %SOURCE_FILE%~
+        END
+      BUT_ONLY
     END
-  BUT_ONLY
+  END
 END
 
 ACTION_IF (is_bg2 || is_bgt) BEGIN
@@ -60,31 +82,47 @@ END
 
 
 // AR5000 (Saradush)
+LAF a7#get_area_info STR_VAR are_resref = ~ar5000~ RET success wed_resref tis_resref tis_width tis_height END
+
 // patching tileset
 ACTION_FOR_EACH suffix IN ~~ ~n~ BEGIN
-  OUTER_SPRINT resref ~ar5000%suffix%~
-  ACTION_IF (FILE_EXISTS_IN_GAME ~%resref%.tis~) BEGIN
-    COPY_EXISTING ~%resref%.tis~ ~override~
-      LPF a7#patch_tileset
-        INT_VAR
-          $tis_coords_ee(~1405~) = 0   | (0 << 16)
-          $tis_coords_ee(~1406~) = 64  | (0 << 16)
-          $tis_coords_ee(~1407~) = 128 | (0 << 16)
-          $tis_coords_ee(~1458~) = 0   | (64 << 16)
-          $tis_coords_ee(~1459~) = 64  | (64 << 16)
-        STR_VAR
-          pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a5000%suffix%00.pvrz~
-          $tis_coords(~1405~ ~3~) = EVAL ~%MOD_FOLDER%/tis/ar5000%suffix%-safe_chest_tiles-row1.dat~
-          $tis_coords(~1458~ ~2~) = EVAL ~%MOD_FOLDER%/tis/ar5000%suffix%-safe_chest_tiles-row2.dat~
-      END
-    BUT_ONLY
+  WITH_SCOPE BEGIN
+    ACTION_IF (FILE_EXISTS_IN_GAME ~%tis_resref%%suffix%.tis~) BEGIN
+      COPY_EXISTING ~%tis_resref%%suffix%.tis~ ~override~
+        INNER_PATCH_SAVE pvrz_prefix ~%tis_resref%~ BEGIN DELETE_BYTES 1 1 END
+        LPF a7#patch_tileset
+          INT_VAR
+            $tis_coords_ee(~1405~) = 0   | (0 << 16)
+            $tis_coords_ee(~1406~) = 64  | (0 << 16)
+            $tis_coords_ee(~1407~) = 128 | (0 << 16)
+            $tis_coords_ee(~1458~) = 0   | (64 << 16)
+            $tis_coords_ee(~1459~) = 64  | (64 << 16)
+          STR_VAR
+            wed_resref
+            pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a5000%suffix%00.pvrz~
+            pvrz_prefix
+            $tis_coords(~1405~) = EVAL ~%MOD_FOLDER%/tis/ar5000%suffix%-safe_chest_tiles-row1.dat~
+            $tis_coords(~1458~) = EVAL ~%MOD_FOLDER%/tis/ar5000%suffix%-safe_chest_tiles-row2.dat~
+          RET_ARRAY
+            secondary_tiles
+        END
+      BUT_ONLY
+
+      // adding new WED door structure (required for oBG2, optional for BG2EE)
+      COPY_EXISTING ~%wed_resref%%suffix%.wed~ ~override~
+        LPF a7#install_wed_door STR_VAR door_name RET success END
+        PATCH_IF (NOT success) BEGIN
+          PATCH_FAIL ~Could not patch file: %SOURCE_FILE%~
+        END
+      BUT_ONLY
+    END
   END
 END
 
 ACTION_IF (is_bg2 || is_bgt) BEGIN
   COPY ~%MOD_FOLDER%/mos/ar5000.mos~ ~override~
   ACTION_IF (FILE_EXISTS_IN_GAME ~ar5000n.tis~) BEGIN
-    COPY ~%MOD_FOLDER%/mos/ar5000n.mos~ ~override/ar5000n.mos~
+    COPY ~%MOD_FOLDER%/mos/ar5000n.mos~ ~override~
   END
 
   // original games may crash if certain relevant area files are not found in the override folder
@@ -124,35 +162,51 @@ END
 
 
 // AR5500 (Amkethran)
+LAF a7#get_area_info STR_VAR are_resref = ~ar5500~ RET success wed_resref tis_resref tis_width tis_height END
+
 // patching tileset
 ACTION_FOR_EACH suffix IN ~~ ~n~ BEGIN
-  OUTER_SPRINT resref ~ar5500%suffix%~
-  ACTION_IF (FILE_EXISTS_IN_GAME ~%resref%.tis~) BEGIN
-    COPY_EXISTING ~%resref%.tis~ ~override~
-      PATCH_FOR_EACH state IN ~open~ ~closed~ BEGIN
-        SET secondary = (~%state%~ STR_EQ ~closed~)
-        SET idx = secondary
-        LPF a7#patch_tileset
-          INT_VAR
-            secondary
-            $tis_coords_ee(~1303~) = 64  | (0 << 16)
-            $tis_coords_ee(~1362~) = 0   | (64 << 16)
-            $tis_coords_ee(~1363~) = 64  | (64 << 16)
-            $tis_coords_ee(~1364~) = 128 | (64 << 16)
-          STR_VAR
-            pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a5500%suffix%0%idx%.pvrz~
-            $tis_coords(~1303~ ~1~) = EVAL ~%MOD_FOLDER%/tis/ar5500%suffix%-safe_chest_tiles-%state%-row1.dat~
-            $tis_coords(~1362~ ~3~) = EVAL ~%MOD_FOLDER%/tis/ar5500%suffix%-safe_chest_tiles-%state%-row2.dat~
+  WITH_SCOPE BEGIN
+    ACTION_IF (FILE_EXISTS_IN_GAME ~%tis_resref%%suffix%.tis~) BEGIN
+      COPY_EXISTING ~%tis_resref%%suffix%.tis~ ~override~
+        PATCH_FOR_EACH state IN ~open~ ~closed~ BEGIN
+          SET secondary = (~%state%~ STR_EQ ~closed~)
+          SET idx = secondary
+          INNER_PATCH_SAVE pvrz_prefix ~%tis_resref%~ BEGIN DELETE_BYTES 1 1 END
+          LPF a7#patch_tileset
+            INT_VAR
+              secondary
+              $tis_coords_ee(~1303~) = 64  | (0 << 16)
+              $tis_coords_ee(~1362~) = 0   | (64 << 16)
+              $tis_coords_ee(~1363~) = 64  | (64 << 16)
+              $tis_coords_ee(~1364~) = 128 | (64 << 16)
+            STR_VAR
+              wed_resref
+              pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/a5500%suffix%0%idx%.pvrz~
+              pvrz_prefix
+              $tis_coords(~1303~) = EVAL ~%MOD_FOLDER%/tis/ar5500%suffix%-safe_chest_tiles-%state%-row1.dat~
+              $tis_coords(~1362~) = EVAL ~%MOD_FOLDER%/tis/ar5500%suffix%-safe_chest_tiles-%state%-row2.dat~
+          RET_ARRAY
+            secondary_tiles
+          END
         END
-      END
-    BUT_ONLY
+      BUT_ONLY
+
+      // adding new WED door structure (required for oBG2, optional for BG2EE)
+      COPY_EXISTING ~%wed_resref%%suffix%.wed~ ~override~
+        LPF a7#install_wed_door STR_VAR door_name RET success END
+        PATCH_IF (NOT success) BEGIN
+          PATCH_FAIL ~Could not patch file: %SOURCE_FILE%~
+        END
+      BUT_ONLY
+    END
   END
 END
 
 ACTION_IF (is_bg2 || is_bgt) BEGIN
   COPY ~%MOD_FOLDER%/mos/ar5500.mos~ ~override~
   ACTION_IF (FILE_EXISTS_IN_GAME ~ar5500n.tis~) BEGIN
-    COPY ~%MOD_FOLDER%/mos/ar5500n.mos~ ~override/ar5500n.mos~
+    COPY ~%MOD_FOLDER%/mos/ar5500n.mos~ ~override~
   END
 
   // original games may crash if certain relevant area files are not found in the override folder
@@ -187,20 +241,36 @@ END
 
 ACTION_IF (is_eet) BEGIN
   // BG2300 (Friendly Arms Inn)
+  LAF a7#get_area_info STR_VAR are_resref = ~bg2300~ RET success wed_resref tis_resref tis_width tis_height END
+
   ACTION_FOR_EACH suffix IN ~~ ~n~ BEGIN
-    OUTER_SPRINT resref ~bg2300%suffix%~
-    ACTION_IF (FILE_EXISTS_IN_GAME ~%resref%.tis~) BEGIN
-      COPY_EXISTING ~%resref%.tis~ ~override~
-        LPF a7#patch_tileset
-          INT_VAR
-            $tis_coords_ee(~2679~) = 0   | (0 << 16)
-            $tis_coords_ee(~2680~) = 64  | (0 << 16)
-            $tis_coords_ee(~2681~) = 128 | (0 << 16)
-          STR_VAR
-            pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/b2300%suffix%00.pvrz~
-            $tis_coords(~2679~ ~3~) = EVAL ~%MOD_FOLDER%/tis/bg2300%suffix%-safe_chest_tiles-row1.dat~
-        END
-      BUT_ONLY
+    WITH_SCOPE BEGIN
+      ACTION_IF (FILE_EXISTS_IN_GAME ~%tis_resref%%suffix%.tis~) BEGIN
+        COPY_EXISTING ~%tis_resref%%suffix%.tis~ ~override~
+          INNER_PATCH_SAVE pvrz_prefix ~%tis_resref%~ BEGIN DELETE_BYTES 1 1 END
+          LPF a7#patch_tileset
+            INT_VAR
+              $tis_coords_ee(~2679~) = 0   | (0 << 16)
+              $tis_coords_ee(~2680~) = 64  | (0 << 16)
+              $tis_coords_ee(~2681~) = 128 | (0 << 16)
+            STR_VAR
+              wed_resref
+              pvrz_file = EVAL ~%MOD_FOLDER%/pvrz/bg2ee/%pvrz_prefix%%suffix%00.pvrz~
+              pvrz_prefix
+              $tis_coords(~2679~) = EVAL ~%MOD_FOLDER%/tis/bg2300%suffix%-safe_chest_tiles-row1.dat~
+            RET_ARRAY
+              secondary_tiles
+          END
+        BUT_ONLY
+
+        // adding new WED door structure (required for oBG2, optional for BG2EE)
+        COPY_EXISTING ~%wed_resref%%suffix%.wed~ ~override~
+          LPF a7#install_wed_door STR_VAR door_name RET success END
+          PATCH_IF (NOT success) BEGIN
+            PATCH_FAIL ~Could not patch file: %SOURCE_FILE%~
+          END
+        BUT_ONLY
+      END
     END
   END
 

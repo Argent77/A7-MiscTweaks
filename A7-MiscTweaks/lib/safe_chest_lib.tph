@@ -1,152 +1,44 @@
 INCLUDE ~%MOD_FOLDER%/lib/a7_wed_lib.tph~
 
 /**
- * Inserts new tiles to the current tileset.
- * INT_VAR secondary        Whether to insert as secondary tiles (Default: 0)
- * INT_VAR $tis_coords_ee   EE: Associative array with "Tile ID" -> "Texture coordinates" mappings.
- * STR_VAR pvrz_file        EE: Full path to the source pvrz file with new tile data.
- * STR_VAR $tis_coords      Original: Associative array with "Tile ID", "# tiles" -> "Path to TIS data file" mappings.
- *                                    One data file per contiguous tileset row to patch.
- */
-DEFINE_PATCH_FUNCTION a7#patch_tileset
-INT_VAR
-  secondary = 0
-  // for EE games:
-  // $tis_coords_ee(<tile_id>) = <texture coordinate>
-STR_VAR
-  pvrz_file = ~~
-  // for original games:
-  // $tis_coords(<tile_id> <num_tiles>) = <path_to_tis_data>
-BEGIN
-  PATCH_IF (secondary) BEGIN
-    // preparing mappings of tile index -> secondary tile index
-    INNER_ACTION BEGIN
-      COPY_EXISTING ~%SOURCE_RES%.wed~ ~override~
-        READ_LONG 0x10 ofs_overlay
-        READ_LONG  (ofs_overlay + 0x10) ofs_tilemaps
-        PHP_EACH tis_coords_ee AS index => _ BEGIN
-          SET ofs = ofs_tilemaps + index * 10
-          READ_SSHORT (ofs + 0x4) index_sec
-          SET $tile_map(~%index%~) = index_sec
-        END
-      BUT_ONLY IF_EXISTS
-    END
-  END
-
-  READ_LONG 0x0c tile_size
-  PATCH_IF (tile_size == 12) BEGIN
-    // patching PVRZ-based tileset
-    INNER_ACTION BEGIN
-      // installing pvrz
-      LAF RES_OF_FILESPEC STR_VAR filespec = EVAL ~%pvrz_file%~ RET pvrz_base = res END
-      OUTER_SET length = (~%pvrz_base%~ STRING_MATCHES_REGEXP ~^.....[nN].*~ == 0) ? 6 : 5  // consider night tilesets
-      LAF SUBSTRING INT_VAR start = 0 length STR_VAR string = EVAL ~%pvrz_base%~ RET pvrz_base = substring END
-      OUTER_SET pvrz_index = 0
-      OUTER_FOR (i = 0; i < 100; ++i) BEGIN
-        OUTER_SET exists = (i < 10) ? FILE_EXISTS_IN_GAME ~%pvrz_base%0%i%.pvrz~ : FILE_EXISTS_IN_GAME ~%pvrz_base%%i%.pvrz~
-        ACTION_IF (NOT exists) BEGIN
-          OUTER_SET pvrz_index = i
-          OUTER_SET i = 100
-        END
-      END
-      ACTION_IF (pvrz_index < 10) BEGIN
-        COPY ~%pvrz_file%~ ~override/%pvrz_base%0%pvrz_index%.pvrz~
-      END ELSE BEGIN
-        COPY ~%pvrz_file%~ ~override/%pvrz_base%%pvrz_index%.pvrz~
-      END
-    END
-
-    // patching tiles into tileset
-    READ_LONG 0x10 ofs_tiles
-    PHP_EACH tis_coords_ee AS index => coord BEGIN
-      SET final_index = secondary ? $tile_map(~%index%~) : index
-      PATCH_IF (final_index >= 0) BEGIN
-        SET ofs = ofs_tiles + final_index * tile_size
-        WRITE_LONG ofs pvrz_index
-        SET x = coord & 0xffff
-        SET y = (coord >> 16) & 0xffff
-        WRITE_LONG (ofs + 4) x
-        WRITE_LONG (ofs + 8) y
-      END
-    END
-  END ELSE PATCH_IF (tile_size == 5120) BEGIN
-    // patching palette-based tileset
-    READ_LONG 0x10 ofs_tiles
-    PHP_EACH tis_coords AS pos => data_file BEGIN
-      SET index = $pos(~0~)
-      SET count = $pos(~1~)
-      PATCH_IF (secondary) BEGIN
-        // patch tile-by-tile
-        FOR (idx = 0; idx < count; ++idx) BEGIN
-          SET index2 = index + idx
-          SET final_index = $tile_map(~%index2%~)
-          PATCH_IF (final_index >= 0) BEGIN
-            SET ofs = ofs_tiles + index2 * tile_size
-            DELETE_BYTES ofs 5120 // delete original tile
-            INSERT_FILE ofs ~%data_file%~
-            DELETE_BYTES ofs (idx * 5120) // delete leading tiles
-            DELETE_BYTES (ofs + 5120) (count - idx - 1) * 5120  // delete trailing tiles
-          END
-        END
-      END ELSE BEGIN
-        SET ofs = ofs_tiles + index * tile_size
-        WRITE_FILE ofs ~%data_file%~
-      END
-    END
-  END ELSE BEGIN
-    PATCH_ABORT @1005 // Unsupported tileset format detected: %SOURCE_FILE%
-  END
-END
-
-
-/**
- * Specifically for the original games: This function extracts biffed files that are referenced
- * by the specified area to prevent game crashes.
+ * Adds a new door structure to the current WED resource.
  *
- * STR_VAR are_resref   Resref of the area file.
+ * STR_VAR door_name          ID of the door structure.
+ * STR_VAR $secondary_tiles   Associative array with "Tilemap Index" -> "Secondary Tile index" entries.
  */
-DEFINE_ACTION_FUNCTION a7#unbiff_area_resources
+DEFINE_PATCH_FUNCTION a7#install_wed_door
 STR_VAR
-  are_resref = ~~
+  door_name = ~A7_CHEST~
+  // $secondary_tiles(<tilemap_idx>) = <secondary_tile_index>
+RET
+  success
 BEGIN
-  // collecting filenames
-  ACTION_TO_LOWER ~are_resref~
-  ACTION_FOR_EACH suffix IN ~ht~ ~lm~ ~ln~ ~sr~ BEGIN
-    OUTER_SPRINT filename ~%are_resref%%suffix%.bmp~
-    ACTION_IF (FILE_EXISTS_IN_GAME ~%filename%~) BEGIN
-      OUTER_SET $files(~%filename%~) = 1
+  LPF a7#wed_open RET success RET_ARRAY wed END
+
+  PATCH_IF (success) BEGIN
+    // adding new door
+    SET num_tilemaps = 0
+    PHP_EACH secondary_tiles AS pri_index => sec_index BEGIN
+      SET $tilemap(~%num_tilemaps%~) = pri_index
+      SET $tile(~%num_tilemaps%~) = sec_index
+      SET num_tilemaps += 1
+    END
+    LPF a7#batch_wed_add_door
+      INT_VAR num_tilemaps
+      STR_VAR door_name
+      RET success
+      RET_ARRAY wed
     END
   END
 
-  COPY_EXISTING ~%are_resref%.are~ ~override~
-    GET_OFFSET_ARRAY amb_offsets ARE_V10_AMBIENTS
-    PHP_EACH amb_offsets AS _ => ofs BEGIN
-      READ_SHORT (ofs + 0x80) count
-      FOR (i = 0; i < count; ++i) BEGIN
-        READ_ASCII (ofs + 0x30 + i * 8) resref (8) NULL
-        PATCH_IF (FILE_EXISTS_IN_GAME ~%resref%.wav~) BEGIN
-          TO_LOWER ~resref~
-          SET $files(~%resref%.wav~) = 1
-        END
-      END
-    END
-    READ_LONG 0xbc ofs_songs
-    PATCH_FOR_EACH ofs IN 0x28 0x30 0x3c 0x44 BEGIN
-      READ_ASCII (ofs_songs + ofs) resref (8) NULL
-      PATCH_IF (FILE_EXISTS_IN_GAME ~%resref%.wav~) BEGIN
-        TO_LOWER ~resref~
-        SET $files(~%resref%.wav~) = 1
-      END
-    END
-  BUT_ONLY IF_EXISTS
-
-  ACTION_PHP_EACH files AS file => _ BEGIN
-    COPY_EXISTING ~%file%~ ~override~
+  PATCH_IF (success) BEGIN
+    LPF a7#wed_close RET success END
   END
 END
 
+
 /**
- * Install necessary elements for accessing the chest to the ARE and WED resources.
+ * Install necessary elements for accessing the chest to the ARE resource.
  */
 DEFINE_ACTION_FUNCTION a7#install_chest
 INT_VAR
@@ -245,24 +137,4 @@ BEGIN
       END
     END
   BUT_ONLY
-
-  ACTION_FOR_EACH suffix IN ~~ ~n~ BEGIN
-    // adding new WED door structure (required for oBG2, optional for BG2EE)
-    COPY_EXISTING ~%wed_resref%%suffix%.wed~ ~override~
-      LPF a7#wed_open RET success RET_ARRAY wed END
-      PATCH_IF (success) BEGIN
-        LPF a7#batch_wed_add_door
-          STR_VAR
-            door_name = EVAL ~%fj_door_wed_id%~
-          RET success
-          RET_ARRAY wed
-        END
-      END
-      PATCH_IF (success) BEGIN
-        LPF a7#wed_close RET success END
-      END ELSE BEGIN
-        PATCH_ABORT @1006 // Could not patch file: %SOURCE_FILE%
-      END
-    BUT_ONLY IF_EXISTS
-  END
 END
