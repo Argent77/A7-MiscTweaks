@@ -1,7 +1,7 @@
 Argent's Miscellaneous Tweaks
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
-Version:    1.3
+Version:    1.4
 Author:     Argent77
 
 Download:   https://github.com/Argent77/A7-MiscTweaks/releases
@@ -422,6 +422,14 @@ NonCommercial-ShareAlike 4.0 International License" (https://creativecommons.org
 
 History
 ~~~~~~~
+
+1.4
+- Added new tweak: Shortcut in Thieves Guild Maze
+- Added new tweak: Expand list of contingency conditions
+- Added new tweak: Remove level-dependent slot limit for weapon proficiencies and styles
+- Add damage bonus to bows: Also adds damage to auto-created ammo
+- Add damage bonus to bows: Added compatibility check for kjeron's ammo-less launcher mod
+- Use enchantment of the launcher to determine what to hit: Added compatibility check for Dee's "Enchant the Missile Launcher"
 
 1.3
 - Added new tweak: Add a "Safe Chest" to the game (with two subcomponents)
